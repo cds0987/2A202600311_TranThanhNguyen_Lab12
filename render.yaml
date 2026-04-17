@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: medical-chatbot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: VALID_API_KEYS
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: chatbot-redis
+          property: connectionString
+      - key: RATE_LIMIT_PER_MIN
+        value: "10"
+      - key: COST_LIMIT_USD
+        value: "10.0"
+      - key: LOG_LEVEL
+        value: "INFO"
+      - key: OPENAI_MODEL
+        value: "gpt-4o-mini"
+
+  - type: redis
+    name: chatbot-redis
+    plan: free
+    maxmemoryPolicy: allkeys-lru

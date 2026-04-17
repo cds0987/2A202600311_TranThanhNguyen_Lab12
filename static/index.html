@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Medical Support Chatbot</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f4f8;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 800px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #1a6b5a 0%, #2d9e82 100%);
+      color: #fff;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .header-icon { font-size: 26px; }
+    .header-info h1  { font-size: 17px; font-weight: 600; }
+    .header-info p   { font-size: 11px; opacity: 0.8; margin-top: 1px; }
+    .header-actions  { margin-left: auto; display: flex; gap: 8px; }
+    .btn-header {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: #fff;
+      padding: 5px 13px;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-header:hover { background: rgba(255,255,255,0.35); }
+
+    /* ── Disclaimer ── */
+    .disclaimer {
+      background: #fff8e1;
+      border-bottom: 1px solid #ffe082;
+      padding: 7px 14px;
+      font-size: 11px;
+      color: #7a5c00;
+      flex-shrink: 0;
+    }
+
+    /* ── Messages ── */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+    .messages::-webkit-scrollbar       { width: 4px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+    /* welcome */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 10px;
+      color: #6b7280;
+      text-align: center;
+      padding: 32px;
+    }
+    .welcome-icon { font-size: 52px; }
+    .welcome h2   { font-size: 19px; color: #374151; }
+    .welcome p    { font-size: 13px; max-width: 340px; line-height: 1.6; }
+    .quick-questions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+    .quick-btn {
+      background: #f0faf6; border: 1px solid #2d9e82; color: #1a6b5a;
+      padding: 7px 13px; border-radius: 20px; font-size: 12px;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .quick-btn:hover { background: #d1f5ea; }
+
+    /* bubbles */
+    .message { display: flex; gap: 8px; }
+    .message.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0; margin-top: 2px;
+    }
+    .message.user .avatar { background: #e0f2fe; }
+    .message.bot  .avatar { background: #d1f5ea; }
+
+    .bubble {
+      max-width: 75%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      word-break: break-word;
+    }
+    .message.user .bubble {
+      background: #1a6b5a; color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .message.bot .bubble {
+      background: #f1f5f9; color: #1e293b;
+      border-bottom-left-radius: 4px;
+    }
+    .message.bot.error .bubble { background: #fee2e2; color: #991b1b; }
+
+    /* typing */
+    .dots { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+    .dot { width: 7px; height: 7px; background: #94a3b8; border-radius: 50%; animation: bounce 1.2s infinite; }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+    /* ── Input area ── */
+    .input-area {
+      border-top: 1px solid #e2e8f0;
+      padding: 12px 14px;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .input-row { display: flex; gap: 8px; align-items: flex-end; }
+    textarea {
+      flex: 1; resize: none;
+      border: 1px solid #cbd5e1; border-radius: 10px;
+      padding: 9px 12px; font-size: 13.5px; font-family: inherit;
+      line-height: 1.5; max-height: 110px; overflow-y: auto;
+      outline: none; transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: #2d9e82; }
+    .btn-send {
+      width: 40px; height: 40px; background: #1a6b5a;
+      border: none; border-radius: 50%; color: #fff;
+      font-size: 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: background 0.15s, transform 0.1s;
+    }
+    .btn-send:hover   { background: #15594a; }
+    .btn-send:active  { transform: scale(0.92); }
+    .btn-send:disabled { background: #cbd5e1; cursor: not-allowed; transform: none; }
+    .input-hint { font-size: 11px; color: #94a3b8; margin-top: 5px; text-align: center; }
+
+    /* ── Settings modal ── */
+    .overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45); z-index: 100;
+      align-items: center; justify-content: center;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px;
+      padding: 24px; width: 360px; max-width: 90vw;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    .modal h2  { font-size: 16px; color: #1e293b; margin-bottom: 16px; }
+    .modal label { display: block; font-size: 12px; color: #6b7280; margin-bottom: 5px; }
+    .modal input {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 9px 11px; font-size: 13px; outline: none;
+      transition: border-color 0.2s;
+    }
+    .modal input:focus { border-color: #2d9e82; }
+    .modal-hint { font-size: 11px; color: #94a3b8; margin-top: 6px; margin-bottom: 16px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .btn-cancel {
+      background: #f1f5f9; border: none; padding: 8px 18px;
+      border-radius: 8px; font-size: 13px; cursor: pointer;
+    }
+    .btn-save {
+      background: #1a6b5a; color: #fff; border: none;
+      padding: 8px 18px; border-radius: 8px; font-size: 13px; cursor: pointer;
+    }
+    .btn-save:hover { background: #15594a; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">🏥</div>
+    <div class="header-info">
+      <h1>Medical Support Assistant</h1>
+      <p>GPT-4o-mini · Educational purposes only</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-header" onclick="openSettings()">⚙ Settings</button>
+      <button class="btn-header" onclick="clearChat()">New Chat</button>
+    </div>
+  </div>
+
+  <!-- Disclaimer -->
+  <div class="disclaimer">
+    ⚠️ General health information only — not a substitute for professional medical advice.
+    For emergencies call <strong>911</strong>.
+  </div>
+
+  <!-- Messages -->
+  <div class="messages" id="messages">
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon">🩺</div>
+      <h2>How can I help you today?</h2>
+      <p>Ask about symptoms, medications, wellness advice, or when to see a doctor.</p>
+      <div class="quick-questions">
+        <button class="quick-btn" onclick="sendQuick('What are common cold symptoms?')">Cold symptoms</button>
+        <button class="quick-btn" onclick="sendQuick('How can I lower blood pressure naturally?')">Lower blood pressure</button>
+        <button class="quick-btn" onclick="sendQuick('When should I go to the ER?')">When to go to ER</button>
+        <button class="quick-btn" onclick="sendQuick('What does ibuprofen treat?')">Ibuprofen uses</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-area">
+    <div class="input-row">
+      <textarea
+        id="input"
+        placeholder="Describe your symptoms or ask a health question…"
+        rows="1"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button class="btn-send" id="sendBtn" onclick="sendMessage()">➤</button>
+    </div>
+    <div class="input-hint">Enter to send · Shift+Enter for new line</div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="overlay" id="overlay" onclick="closeIfBackdrop(event)">
+  <div class="modal">
+    <h2>⚙ Settings</h2>
+    <label for="apiKeyInput">API Key (X-API-Key header)</label>
+    <input type="password" id="apiKeyInput" placeholder="Leave empty if auth is disabled" />
+    <div class="modal-hint">Key is stored in localStorage and sent with every request.</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeSettings()">Cancel</button>
+      <button class="btn-save"   onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SESSION_ID = crypto.randomUUID();
+  let isStreaming  = false;
+  let apiKey       = localStorage.getItem("api_key") || "";
+
+  // ── Settings modal ──────────────────────────────────────
+  function openSettings() {
+    document.getElementById("apiKeyInput").value = apiKey;
+    document.getElementById("overlay").classList.add("open");
+  }
+  function closeSettings() {
+    document.getElementById("overlay").classList.remove("open");
+  }
+  function saveSettings() {
+    apiKey = document.getElementById("apiKeyInput").value.trim();
+    localStorage.setItem("api_key", apiKey);
+    closeSettings();
+  }
+  function closeIfBackdrop(e) {
+    if (e.target === document.getElementById("overlay")) closeSettings();
+  }
+
+  // ── Chat helpers ─────────────────────────────────────────
+  function autoResize(el) {
+    el.style.height = "auto";
+    el.style.height = Math.min(el.scrollHeight, 110) + "px";
+  }
+
+  function handleKey(e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function sendQuick(text) {
+    document.getElementById("input").value = text;
+    sendMessage();
+  }
+
+  function scrollBottom() {
+    const m = document.getElementById("messages");
+    m.scrollTop = m.scrollHeight;
+  }
+
+  function hideWelcome() {
+    document.getElementById("welcome")?.remove();
+  }
+
+  function escapeHtml(t) {
+    return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>");
+  }
+
+  function showTyping() {
+    hideWelcome();
+    const c = document.getElementById("messages");
+    const d = document.createElement("div");
+    d.className = "message bot typing";
+    d.id = "typing";
+    d.innerHTML = `<div class="avatar">🩺</div>
+      <div class="bubble"><div class="dots">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div></div>`;
+    c.appendChild(d);
+    scrollBottom();
+  }
+
+  function removeTyping() { document.getElementById("typing")?.remove(); }
+
+  // ── Send message ─────────────────────────────────────────
+  async function sendMessage() {
+    if (isStreaming) return;
+    const input = document.getElementById("input");
+    const text  = input.value.trim();
+    if (!text) return;
+
+    input.value = "";
+    input.style.height = "auto";
+    document.getElementById("sendBtn").disabled = true;
+    isStreaming = true;
+
+    // user bubble
+    hideWelcome();
+    const c = document.getElementById("messages");
+    const uDiv = document.createElement("div");
+    uDiv.className = "message user";
+    uDiv.innerHTML = `<div class="avatar">👤</div><div class="bubble">${escapeHtml(text)}</div>`;
+    c.appendChild(uDiv);
+    scrollBottom();
+
+    showTyping();
+
+    const headers = { "Content-Type": "application/json" };
+    if (apiKey) headers["X-API-Key"] = apiKey;
+
+    try {
+      const res = await fetch("/chat", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ session_id: SESSION_ID, message: text }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+
+      removeTyping();
+      const botDiv = document.createElement("div");
+      botDiv.className = "message bot";
+      botDiv.innerHTML = `<div class="avatar">🩺</div><div class="bubble" id="sb"></div>`;
+      c.appendChild(botDiv);
+      const bubble = document.getElementById("sb");
+
+      const reader  = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let full   = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop();
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          const data = line.slice(6);
+          if (data === "[DONE]") break;
+          try {
+            const p = JSON.parse(data);
+            if (p.error) throw new Error(p.error);
+            if (p.text) {
+              full += p.text;
+              bubble.innerHTML = escapeHtml(full);
+              scrollBottom();
+            }
+          } catch (pe) { if (pe.message !== "SyntaxError") throw pe; }
+        }
+      }
+      bubble.removeAttribute("id");
+
+    } catch (err) {
+      removeTyping();
+      const errDiv = document.createElement("div");
+      errDiv.className = "message bot error";
+      errDiv.innerHTML = `<div class="avatar">⚠️</div><div class="bubble">${escapeHtml(err.message)}</div>`;
+      c.appendChild(errDiv);
+      scrollBottom();
+    } finally {
+      isStreaming = false;
+      document.getElementById("sendBtn").disabled = false;
+      document.getElementById("input").focus();
+    }
+  }
+
+  // ── Clear chat ───────────────────────────────────────────
+  async function clearChat() {
+    const headers = { "Content-Type": "application/json" };
+    if (apiKey) headers["X-API-Key"] = apiKey;
+    await fetch("/clear", { method: "POST", headers,
+      body: JSON.stringify({ session_id: SESSION_ID }) });
+
+    document.getElementById("messages").innerHTML = `
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">🩺</div>
+        <h2>How can I help you today?</h2>
+        <p>Ask about symptoms, medications, wellness advice, or when to see a doctor.</p>
+        <div class="quick-questions">
+          <button class="quick-btn" onclick="sendQuick('What are common cold symptoms?')">Cold symptoms</button>
+          <button class="quick-btn" onclick="sendQuick('How can I lower blood pressure naturally?')">Lower blood pressure</button>
+          <button class="quick-btn" onclick="sendQuick('When should I go to the ER?')">When to go to ER</button>
+          <button class="quick-btn" onclick="sendQuick('What does ibuprofen treat?')">Ibuprofen uses</button>
+        </div>
+      </div>`;
+  }
+</script>
+</body>
+</html>

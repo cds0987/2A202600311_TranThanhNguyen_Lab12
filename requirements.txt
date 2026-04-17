@@ -1,0 +1,20 @@
+# Medical Support Chatbot
+# Install: pip install -r requirements.txt
+
+# ─── Core ───────────────────────────────
+python-dotenv>=1.0.0
+
+# ─── LLM ────────────────────────────────
+openai>=1.12.0
+
+# ─── Web Framework ──────────────────────
+fastapi==0.115.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.9
+
+# ─── State (Redis) ──────────────────────
+redis>=5.0.0
+
+# ─── Dev/Test ───────────────────────────
+pytest>=8.0.0
+pytest-asyncio>=0.20.0
