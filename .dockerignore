@@ -1,9 +1,6 @@
-venv/
-__pycache__/
+venv
+.venv
+.git
+__pycache__
 *.pyc
-*.pyo
 .env
-.git/
-.gitignore
-*.md
-tests/
